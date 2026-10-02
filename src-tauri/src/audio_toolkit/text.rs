@@ -3,6 +3,8 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use strsim::levenshtein;
 
+use crate::settings::WordReplacement;
+
 /// Builds an n-gram string by cleaning and concatenating words
 ///
 /// Strips punctuation from each word, lowercases, and joins without spaces.
@@ -476,6 +478,40 @@ pub fn normalize_transcription_output(text: &str) -> String {
     normalized.trim().to_string()
 }
 
+// 2026-10-02 rev.1 - 「読み→表記」置換関数を追加
+/// Applies user-defined exact-match replacements to `text`.
+///
+/// Matching is plain substring matching. At each position the rule with the
+/// longest `from` wins, and replaced text is never rescanned, so rules cannot
+/// chain. Rules with an empty `from` are ignored; for duplicate `from` values
+/// the first one wins.
+pub fn apply_word_replacements(text: &str, replacements: &[WordReplacement]) -> String {
+    let mut rules: Vec<&WordReplacement> =
+        replacements.iter().filter(|r| !r.from.is_empty()).collect();
+    if rules.is_empty() || text.is_empty() {
+        return text.to_string();
+    }
+    // Stable sort keeps registration order among equal lengths.
+    rules.sort_by_key(|r| std::cmp::Reverse(r.from.len()));
+
+    let mut result = String::with_capacity(text.len());
+    let mut rest = text;
+    while !rest.is_empty() {
+        match rules.iter().find(|r| rest.starts_with(r.from.as_str())) {
+            Some(rule) => {
+                result.push_str(&rule.to);
+                rest = &rest[rule.from.len()..];
+            }
+            None => {
+                let ch_len = rest.chars().next().map_or(1, char::len_utf8);
+                result.push_str(&rest[..ch_len]);
+                rest = &rest[ch_len..];
+            }
+        }
+    }
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -880,5 +916,54 @@ mod tests {
         let custom_words = vec!["你号".to_string()];
         let result = apply_custom_words(text, &custom_words, 1.0);
         assert_eq!(result, text);
+    }
+
+    // 2026-10-02 rev.1 - 置換辞書の単体テストを追加
+    fn rep(from: &str, to: &str) -> WordReplacement {
+        WordReplacement {
+            from: from.to_string(),
+            to: to.to_string(),
+        }
+    }
+
+    #[test]
+    fn test_word_replacements_japanese() {
+        let rules = vec![rep("ふくさ", "袱紗")];
+        assert_eq!(
+            apply_word_replacements("ふくさをさばく。ふくさ", &rules),
+            "袱紗をさばく。袱紗"
+        );
+    }
+
+    #[test]
+    fn test_word_replacements_empty_inputs() {
+        let rules = vec![rep("ふくさ", "袱紗")];
+        assert_eq!(apply_word_replacements("", &rules), "");
+        assert_eq!(apply_word_replacements("ふくさ", &[]), "ふくさ");
+        assert_eq!(apply_word_replacements("ふくさ", &[rep("", "x")]), "ふくさ");
+    }
+
+    #[test]
+    fn test_word_replacements_longer_from_wins() {
+        let rules = vec![rep("ふく", "服"), rep("ふくさ", "袱紗")];
+        assert_eq!(apply_word_replacements("ふくさとふく", &rules), "袱紗と服");
+    }
+
+    #[test]
+    fn test_word_replacements_duplicate_from_first_wins() {
+        let rules = vec![rep("ふくさ", "袱紗"), rep("ふくさ", "福佐")];
+        assert_eq!(apply_word_replacements("ふくさ", &rules), "袱紗");
+    }
+
+    #[test]
+    fn test_word_replacements_not_rescanned() {
+        let rules = vec![rep("a", "b"), rep("b", "c")];
+        assert_eq!(apply_word_replacements("ab", &rules), "bc");
+    }
+
+    #[test]
+    fn test_word_replacements_to_empty_removes() {
+        let rules = vec![rep("えーと", "")];
+        assert_eq!(apply_word_replacements("えーと、お茶", &rules), "、お茶");
     }
 }
