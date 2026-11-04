@@ -590,6 +590,15 @@
         "remove": "Remove {{word}}",
         "duplicate": "\"{{word}}\" already exists"
       },
+      "wordReplacements": {
+        "title": "Word Replacements",
+        "description": "Replace exact text in the final transcription, for example a reading with its preferred spelling. Applies to pasted text and history. When rules overlap, the longer \"from\" wins.",
+        "fromPlaceholder": "From",
+        "toPlaceholder": "To",
+        "add": "Add",
+        "remove": "Remove {{from}} → {{to}}",
+        "duplicate": "A rule for \"{{from}}\" already exists"
+      },
       "voiceActivityDetection": {
         "title": "Voice Activity Detection",
         "description": "Filter silence from recordings. Streaming-capable models use a longer VAD tail; disabling VAD records raw audio."

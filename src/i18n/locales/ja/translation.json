@@ -590,6 +590,15 @@
         "remove": "{{word}}を削除",
         "duplicate": "「{{word}}」は既に存在します"
       },
+      "wordReplacements": {
+        "title": "読み→表記の置換",
+        "description": "最終的な文字起こしの中の文字列を、完全一致で置き換えます（例: ふくさ→袱紗）。貼り付けと履歴の両方に反映されます。複数のルールが重なる場合は、「置換前」が長いものを優先します。",
+        "fromPlaceholder": "置換前",
+        "toPlaceholder": "置換後",
+        "add": "追加",
+        "remove": "{{from}} → {{to}} を削除",
+        "duplicate": "「{{from}}」のルールは既に存在します"
+      },
       "voiceActivityDetection": {
         "title": "音声区間検出 (VAD)",
         "description": "録音から無音部分を除去します。ストリーミング対応モデルはより長い音声検出区間を使用します。VAD を無効にすると音声をそのまま録音します。"

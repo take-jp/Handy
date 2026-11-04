@@ -1,7 +1,7 @@
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 use crate::apple_intelligence;
 use crate::audio_feedback::{play_feedback_sound, play_feedback_sound_blocking, SoundType};
-use crate::audio_toolkit::VadPolicy;
+use crate::audio_toolkit::{apply_word_replacements, VadPolicy};
 use crate::managers::audio::{recording_notice_code, AudioRecordingManager};
 use crate::managers::history::HistoryManager;
 use crate::managers::model::ModelManager;
@@ -464,6 +464,13 @@ pub(crate) async fn process_transcription_output(
                 }
             }
         }
+    }
+
+    // 2026-10-02 rev.1 - 最終テキストに置換辞書を適用（貼り付け・履歴の両方に反映）
+    let replaced = apply_word_replacements(&final_text, &settings.word_replacements);
+    if replaced != final_text {
+        final_text = replaced;
+        post_processed_text = Some(final_text.clone());
     }
 
     ProcessedTranscription {
